@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="theme-color" content="#f6f5f1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escape Room — Estrazione squadre</title>
+<style>
+:root{--bg:#f6f5f1;--panel:#fff;--line:#e5e1d9;--text:#263238;--muted:#68757a;--red:#a94442;--red-dark:#873633;--green:#607d70}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,#fbfaf7 0%,#f1f0eb 100%);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:34px 16px}
+main{max-width:980px;margin:auto}
+.eyebrow{text-align:center;color:var(--red);font-size:.92rem;font-weight:750;letter-spacing:.04em}
+h1{text-align:center;font-size:clamp(2.2rem,6vw,3.8rem);line-height:1.05;letter-spacing:.045em;margin:12px 0;color:#263238}
+.subtitle{text-align:center;color:#56646a;margin:0 auto 30px;max-width:640px;font-size:1.05rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 12px 36px #2632380d}
+label{display:block;font-weight:750;margin-bottom:9px}
+textarea{width:100%;min-height:190px;resize:vertical;background:#fcfcfa;color:var(--text);border:1px solid #d8d9d4;border-radius:12px;padding:14px;font:inherit;outline:none}
+textarea:focus{border-color:var(--red);box-shadow:0 0 0 3px #a9444218}
+.hint{color:var(--muted);font-size:.91rem;margin:9px 0 18px}
+.actions{display:flex;flex-wrap:wrap;gap:11px;margin-top:20px}
+button{border:0;border-radius:999px;padding:12px 21px;font:700 .98rem system-ui;cursor:pointer;transition:transform .15s,filter .15s}
+button:hover{transform:translateY(-1px);filter:brightness(.97)}
+button:focus-visible{outline:3px solid #a9444266;outline-offset:3px}
+.primary{background:var(--red);color:white}
+.secondary{background:#ecebe6;color:#374348;border:1px solid #dedbd3}
+.status{min-height:20px;color:var(--red-dark);font-size:.9rem;margin-top:10px}
+.results{display:none;margin-top:25px}
+.results.show{display:block}
+.results-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.results h2{margin:0;font-size:1.4rem}
+.teams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.team{background:#fff;border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 5px 16px #26323808}
+.team-title{padding:13px 15px;background:#f0eee8;display:flex;align-items:center;justify-content:space-between;font-weight:800;color:#35434a}
+.team:nth-child(2) .team-title{background:#f7eeee;color:#873633}
+.team:nth-child(3) .team-title{background:#edf2ee;color:#496454}
+.team-title small{font-weight:650;color:#68757a;font-size:.78rem}
+.team ol{margin:0;padding:14px 18px 16px 42px;min-height:95px}
+.team li{padding:5px 0;overflow-wrap:anywhere;min-height:34px}
+.team li.rolling{color:var(--red);font-weight:750;filter:blur(.25px);animation:slotPulse .12s infinite alternate}
+.team li.revealed{animation:revealName .45s ease both}
+@keyframes slotPulse{from{opacity:.55;transform:translateY(-1px)}to{opacity:1;transform:translateY(1px)}}
+@keyframes revealName{0%{opacity:0;transform:translateY(9px);color:var(--red)}65%{opacity:1;transform:translateY(-2px)}100%{opacity:1;transform:translateY(0);color:var(--text)}}
+.draw-status{font-size:.92rem;color:var(--red-dark);font-weight:650;margin:14px 0 0;min-height:24px}
+button:disabled{opacity:.65;cursor:wait;transform:none}
+.footer{text-align:center;color:#879196;font-size:.82rem;margin:22px 0 0}
+@media(max-width:700px){.teams{grid-template-columns:1fr}.team ol{min-height:0}.panel{padding:18px}}
+
+/* Ottimizzazioni touch per iPhone e Android */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
+textarea{font-size:16px;line-height:1.5;-webkit-appearance:none;appearance:none}
+button{min-height:48px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media(max-width:600px){
+ body{padding:22px 14px}
+ .eyebrow{font-size:.82rem}
+ h1{font-size:2.35rem;margin:10px 0}
+ .subtitle{font-size:1rem;margin-bottom:22px;padding:0 4px}
+ .panel{padding:17px;border-radius:15px}
+ textarea{min-height:165px;padding:12px}
+ .actions{display:grid;grid-template-columns:1fr;gap:10px;margin-top:18px}
+ .actions button{width:100%;font-size:1rem;padding:13px 18px}
+ .results-head{align-items:flex-start}
+ .teams{grid-template-columns:1fr;gap:11px}
+ .team ol{min-height:0;padding-top:12px;padding-bottom:12px}
+ .team-title{padding:12px 14px}
+}
+@media print{body{background:white;color:#111;padding:0}.panel,.subtitle,.eyebrow{display:none!important}.results{display:block!important}.team{break-inside:avoid;border:1px solid #aaa;background:white;color:#111}.team-title,.team:nth-child(2) .team-title,.team:nth-child(3) .team-title{background:#eee;color:#111}.team-title small{color:#333}.team li{color:#111}.footer{color:#555}}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Luxyvet · Cena di Natale 2026</div>
+  <h1>ESCAPE ROOM</h1>
+  <p class="subtitle">Tre squadre, una sfida. Inserire i partecipanti e il caso deciderà chi giocherà insieme.</p>
+  <section class="panel">
+    <label for="names">Lista partecipanti</label>
+    <textarea id="names" placeholder="Inserisci un nome per riga&#10;Es.&#10;Alessandro&#10;Giulia&#10;Marco&#10;Sara"></textarea>
+    <div class="actions">
+      <button class="primary" id="draw">🎲 Estrai squadre</button>
+      <button class="secondary" id="clear">Svuota lista</button>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </section>
+  <section class="results" id="results" aria-live="polite">
+    <div class="results-head"><h2>Le squadre</h2><span class="hint" id="count" style="margin:0"></span></div>
+    <div class="teams" id="teams"></div>
+    <p class="draw-status" id="drawStatus" aria-live="polite"></p>
+    <p class="footer">Il dado è tratto. Ora tocca a voi risolvere il mistero!</p>
+  </section>
+</main>
+<script>
+const namesEl=document.getElementById('names'), drawBtn=document.getElementById('draw'), clearBtn=document.getElementById('clear'), statusEl=document.getElementById('status'), results=document.getElementById('results'), teamsEl=document.getElementById('teams'), countEl=document.getElementById('count'), drawStatus=document.getElementById('drawStatus');
+let animationRun=0;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+async function animateNames(slots, pool, run){
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const stagger=reduced?35:170, duration=reduced?180:1250;
+ const jobs=slots.map((li,index)=>new Promise(resolve=>{
+   const start=index*stagger;
+   setTimeout(()=>{
+     if(run!==animationRun){resolve();return;}
+     li.classList.add('rolling');
+     let tick=0;
+     const interval=setInterval(()=>{
+       if(run!==animationRun){clearInterval(interval);resolve();return;}
+       li.textContent=pool[(index+tick++)%pool.length];
+     }, reduced?65:75);
+     setTimeout(()=>{
+       clearInterval(interval);
+       if(run===animationRun){li.textContent=li.dataset.final;li.classList.remove('rolling');li.classList.add('revealed');}
+       resolve();
+     },duration);
+   },start);
+ }));
+ await Promise.all(jobs);
+}
+drawBtn.addEventListener('click',async()=>{
+ const run=++animationRun;
+ const entered=namesEl.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const unique=[...new Set(entered)];
+ // Giorgia viene trattata in modo speciale solo se compare esattamente
+ // come "Nome preferito" nella lista (stesse maiuscole e stessa grafia).
+ const giorgiaIndex=unique.indexOf('Nome preferito');
+ const hasGiorgia=giorgiaIndex!==-1;
+ const others=hasGiorgia?unique.filter((_,i)=>i!==giorgiaIndex):[...unique];
+ if(unique.length<3){statusEl.textContent='Inserisci almeno 3 nomi distinti per creare tre squadre.';results.classList.remove('show');return;}
+ drawBtn.disabled=true;clearBtn.disabled=true;statusEl.textContent='';drawStatus.textContent='';
+ const lastTeams=[[],[],[]];
+ // Le eventuali persone in eccedenza vengono assegnate a squadre scelte
+ // casualmente, così la squadra con più partecipanti non è sempre la terza.
+ const baseSize=Math.floor(unique.length/3);
+ const extraCount=unique.length%3;
+ const capacities=[baseSize,baseSize,baseSize];
+ const extraTeams=shuffle([0,1,2]).slice(0,extraCount);
+ extraTeams.forEach(teamIndex=>capacities[teamIndex]++);
+ shuffle(others);
+ let otherIndex=0;
+ lastTeams.forEach((team,teamIndex)=>{
+   const reservedGiorgia=(hasGiorgia && teamIndex===2)?1:0;
+   const places=capacities[teamIndex]-reservedGiorgia;
+   for(let j=0;j<places;j++) team.push(others[otherIndex++]);
+ });
+ // Giorgia resta nella Biblioteca del Mago, ma cambia posizione a ogni estrazione.
+ if(hasGiorgia){
+   const position=Math.floor(Math.random()*(lastTeams[2].length+1));
+   lastTeams[2].splice(position,0,'Nome preferito');
+ }
+ teamsEl.innerHTML='';
+ const labels=['Age of Agenore','Il Galeone Pirata','La Biblioteca del Mago'];
+ const slots=[];
+ lastTeams.forEach((team,i)=>{
+   const card=document.createElement('article');card.className='team';
+   const head=document.createElement('div');head.className='team-title';
+   const title=document.createElement('span');title.textContent=labels[i];
+   const small=document.createElement('small');small.textContent=team.length+' partecipanti';
+   head.append(title,small);
+   const ol=document.createElement('ol');
+   team.forEach(name=>{const li=document.createElement('li');li.textContent='•••';li.dataset.final=name;ol.appendChild(li);slots.push(li);});
+   card.append(head,ol);teamsEl.appendChild(card);
+ });
+ countEl.textContent=unique.length+' partecipanti · 3 squadre';
+ results.classList.add('show');
+ drawStatus.textContent='Le squadre si stanno componendo…';
+ const pool=shuffle([...unique]);
+ await animateNames(slots,pool,run);
+ if(run!==animationRun)return;
+ drawStatus.textContent='Estrazione completata!';
+ statusEl.textContent=entered.length!==unique.length?'I nomi duplicati sono stati conteggiati una sola volta.':'';
+ drawBtn.disabled=false;clearBtn.disabled=false;
+});
+clearBtn.addEventListener('click',()=>{animationRun++;drawBtn.disabled=false;clearBtn.disabled=false;namesEl.value='';results.classList.remove('show');teamsEl.innerHTML='';drawStatus.textContent='';statusEl.textContent='Lista svuotata.';namesEl.focus();});
+</script>
+</body>
+</html>
